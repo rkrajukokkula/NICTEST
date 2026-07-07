@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIC Academy – Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#185FA5;--blue-light:#E6F1FB;--blue-mid:#B5D4F4;
+  --green:#1a4a2e;--green-mid:#2d7a0f;--green-light:#EAF3DE;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --amber:#854F0B;--amber-light:#FAEEDA;
+  --border:#e0ddd6;--bg:#f5f3ef;--surface:#fff;
+  --text:#1a1a18;--muted:#6b6964;--radius:8px;--radius-lg:12px;
+  --sidebar-w:220px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#e8f5e9 0%,#f5f3ef 50%,#e3f0fb 100%);display:flex;align-items:center;justify-content:center;z-index:999}
+.login-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:36px 40px;width:360px;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,0.10)}
+.login-card img{width:140px;height:140px;object-fit:contain;border-radius:12px;margin-bottom:10px}
+.login-card h1{font-size:18px;font-weight:700;color:var(--green);margin-bottom:2px}
+.login-card .sub{font-size:12px;color:var(--muted);margin-bottom:4px}
+.login-card .divider{border-top:1px solid var(--border);margin:14px 0 16px}
+.login-card input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius);font-size:14px;margin-bottom:12px;outline:none;transition:border .2s}
+.login-card input:focus{border-color:var(--green);box-shadow:0 0 0 3px #e8f5e9}
+.login-card button{width:100%;padding:12px;background:var(--green);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;letter-spacing:.3px;transition:background .2s}
+.login-card button:hover{background:#0f2d1c}
+.login-err{color:var(--red);font-size:12px;margin-top:8px;min-height:18px}
+
+/* APP SHELL */
+#app{display:none;height:100vh;flex-direction:column}
+#app.show{display:flex}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--green);border-bottom:1px solid #0f2d1c;display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0;z-index:100;position:relative}
+.topbar-logo{display:flex;align-items:center;gap:8px;flex-shrink:0;cursor:pointer}
+.topbar-logo img{height:34px;width:34px;object-fit:contain;border-radius:5px;background:#fff;padding:2px}
+.topbar-logo span{font-size:15px;font-weight:700;color:#fff;white-space:nowrap}
+.topbar-logo small{font-size:11px;color:rgba(255,255,255,0.7);margin-left:4px;display:none}
+.hamburger{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:6px;margin-left:auto}
+.hamburger span{display:block;width:22px;height:2px;background:#fff;border-radius:2px;transition:all .3s}
+.topbar-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.topbar-right button{padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.15);color:#fff;font-weight:500}
+.topbar-right button:hover{background:rgba(255,255,255,0.25)}
+
+/* SIDEBAR NAV */
+.app-body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:var(--sidebar-w);background:#fff;border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;transition:transform .3s;z-index:50}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.nav-section{padding:8px 0}
+.nav-label{font-size:10px;font-weight:700;color:var(--muted);padding:8px 16px 4px;text-transform:uppercase;letter-spacing:.7px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);border-left:3px solid transparent;transition:all .15s;user-select:none}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:#e8f5e9;color:var(--green);border-left-color:var(--green);font-weight:600}
+.nav-item .ni{font-size:16px;width:20px;text-align:center}
+
+/* CONTENT */
+.main-content{flex:1;overflow-y:auto;padding:20px}
+.page{display:none}.page.active{display:block}
+
+/* OVERLAY for mobile */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:49}
+.overlay.show{display:block}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent,var(--blue))}
+.stat-label{font-size:11px;color:var(--muted);margin-bottom:5px}
+.stat-val{font-size:22px;font-weight:700;color:var(--accent,var(--text))}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.acc-blue{--accent:var(--blue)}.acc-green{--accent:var(--green-mid)}.acc-red{--accent:var(--red)}.acc-amber{--accent:var(--amber)}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;color:var(--text);display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.c1{grid-template-columns:1fr}
+.form-row.c3{grid-template-columns:1fr 1fr 1fr}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);background:#fff;outline:none;width:100%;transition:border .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #e8f5e9}
+.fg input[readonly]{background:var(--bg);color:var(--muted)}
+.fg textarea{resize:vertical;min-height:64px}
+.section-div{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;border-top:1px solid var(--border);padding-top:14px;margin:14px 0 12px;display:flex;align-items:center;gap:8px}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--green);color:#fff;border-color:var(--green)}.btn-primary:hover{background:#0f2d1c}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)}.btn-blue:hover{background:#0c447c}
+.btn-success{background:var(--green-mid);color:#fff;border-color:var(--green-mid)}.btn-success:hover{background:#1f5a09}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red)}.btn-danger:hover{background:#7a1f1f}
+.btn-amber{background:var(--amber);color:#fff;border-color:var(--amber)}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* TABLES */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}
+thead th{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--muted);background:var(--bg);white-space:nowrap;position:sticky;top:0}
+tbody td{padding:9px 12px;border-bottom:1px solid #f0ede8;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#faf9f7}
+
+/* PILLS */
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.pill-new{background:#E6F1FB;color:#185FA5}.pill-interested{background:#FAEEDA;color:#854F0B}
+.pill-joined,.pill-paid,.pill-active,.pill-available{background:#EAF3DE;color:#2d7a0f}
+.pill-notint,.pill-due,.pill-maintenance,.pill-expired{background:#FCEBEB;color:#A32D2D}
+.pill-occupied{background:#FAEEDA;color:#854F0B}.pill-reserved{background:#E6F1FB;color:#185FA5}
+.pill-inactive{background:#EAEAEA;color:#5B5B5B}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.toolbar input[type=text],.toolbar input[type=date]{padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;background:#fff;color:var(--text);outline:none;transition:border .15s}
+.toolbar input:focus{border-color:var(--green)}
+.toolbar select{padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;background:#fff;color:var(--text);outline:none}
+.search-wrap{flex:1;min-width:180px;position:relative}
+.search-wrap input{width:100%;padding-left:32px}
+.search-wrap::before{content:"🔍";position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none}
+
+/* CABIN GRID */
+.cabin-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:8px}
+.cabin-tile{border-radius:var(--radius);padding:10px 6px;text-align:center;font-size:12px;cursor:pointer;border:1.5px solid;transition:transform .15s}
+.cabin-tile:hover{transform:scale(1.04)}
+.cabin-tile.available{background:#EAF3DE;border-color:#C0DD97;color:#2d7a0f}
+.cabin-tile.occupied{background:#FAEEDA;border-color:#FAC775;color:#854F0B}
+.cabin-tile.reserved{background:#E6F1FB;border-color:#B5D4F4;color:#185FA5}
+.cabin-tile.maintenance{background:#FCEBEB;border-color:#F7C1C1;color:#A32D2D}
+.cabin-num{font-size:15px;font-weight:700}
+
+/* RECEIPT */
+.receipt{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;font-size:13px}
+.receipt-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted #f0ede8}
+.receipt-row:last-child{border-bottom:none}
+.receipt-row .lbl{color:var(--muted);flex-shrink:0;margin-right:10px}
+
+/* WA BOX */
+.wa-box{background:#f0f8f0;border-left:3px solid #25D366;border-radius:0 8px 8px 0;padding:12px;margin-bottom:10px;font-size:13px;cursor:pointer;transition:background .15s}
+.wa-box:hover{background:#e6f5e6}
+.wa-box strong{display:block;margin-bottom:4px;color:var(--green)}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:#1a1a18;color:#fff;padding:12px 18px;border-radius:var(--radius);font-size:13px;display:none;z-index:9999;max-width:320px;box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+
+/* LOADING */
+.loading{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+.spin{display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* PROGRESS */
+.prog-row{margin-bottom:10px}
+.prog-row .pr-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.prog-bar{background:var(--bg);border-radius:4px;height:7px}
+.prog-fill{height:7px;border-radius:4px;transition:width .5s}
+
+/* CHART */
+.chart-wrap{display:flex;align-items:flex-end;gap:4px;height:100px;margin:10px 0;padding:0 4px}
+.bar-group{flex:1;display:flex;gap:2px;align-items:flex-end;flex-direction:column;align-items:stretch}
+.bar{border-radius:3px 3px 0 0;min-height:2px;transition:height .4s}
+.bar.income{background:var(--green-mid)}.bar.exp{background:#E24B4A}
+.chart-legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:4px}
+.chart-legend span{display:flex;align-items:center;gap:4px}
+.dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+
+/* BIRTHDAY CARD */
+.bday-card{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f0ede8;font-size:13px}
+.bday-icon{font-size:22px;flex-shrink:0}
+.bday-info{flex:1}.bday-name{font-weight:600}.bday-meta{font-size:11px;color:var(--muted)}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:var(--radius-lg);padding:24px;width:90%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,0.15)}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.modal-close{cursor:pointer;font-size:20px;color:var(--muted);line-height:1}
+
+/* SEARCHABLE DROPDOWN */
+.dropdown-wrap{position:relative}
+.dropdown-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:var(--radius);max-height:200px;overflow-y:auto;z-index:100;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.1)}
+.dropdown-list.show{display:block}
+.dropdown-item{padding:9px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #f5f3ef;transition:background .1s}
+.dropdown-item:hover{background:var(--bg)}.dropdown-item:last-child{border-bottom:none}
+.dropdown-item .di-id{font-size:11px;color:var(--muted)}
+
+/* PRINT */
+@media print{
+  @page{margin:8mm}
+  html,body{height:auto!important;overflow:visible!important}
+  body *{visibility:hidden}
+  #receipt-card,#receipt-card *{visibility:visible}
+  #receipt-card{position:absolute;left:0;top:0;width:100%;max-width:100%;padding:10px;background:#fff;box-shadow:none;border:none}
+}
+
+/* ═══════════════ RESPONSIVE ═══════════════ */
+@media (max-width:768px){
+  .sidebar{position:fixed;top:52px;left:0;bottom:0;transform:translateX(-100%);z-index:50;box-shadow:4px 0 16px rgba(0,0,0,0.1)}
+  .sidebar.open{transform:translateX(0)}
+  .hamburger{display:flex}
+  .topbar-logo small{display:inline}
+  .main-content{padding:12px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .form-row,.form-row.c3{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .cabin-map{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+  .btn-row{gap:6px}
+  .btn{padding:7px 11px;font-size:12px}
+  table{font-size:12px}
+  thead th,tbody td{padding:7px 8px}
+  .modal{width:95%;padding:16px}
+  .topbar{padding:0 12px}
+  .receipt{padding:14px}
+}
+@media (max-width:400px){
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .login-card{width:95%;padding:24px 20px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .toolbar input,.toolbar select,.toolbar .btn{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <img id="login-logo" src="" alt="NIC Academy">
+    <h1>NIC (Now I Can) Academy</h1>
+    <div class="sub">Shilpa Nagar, Nagaram, Hyderabad</div>
+    <div class="divider"></div>
+    <p style="font-size:13px;color:#888;margin-bottom:14px">Management System — Secure Login</p>
+    <input type="text" id="usr-input" placeholder="👤 Enter Username" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')document.getElementById('pwd-input').focus()">
+    <input type="password" id="pwd-input" placeholder="🔒 Enter Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Login</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo" onclick="toggleSidebar()">
+      <img id="topbar-logo" src="" alt="NIC">
+      <span>NIC Academy <small>Management</small></span>
+    </div>
+    <div class="hamburger" onclick="toggleSidebar()" id="hamburger">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="topbar-right">
+      <span id="topbar-user" style="font-size:12px;color:#aaa;margin-right:8px"></span>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="nav-section">
+        <div class="nav-label">Overview</div>
+        <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="ni">📊</span>Dashboard</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Students</div>
+        <div class="nav-item" onclick="showPage('enquiries',this)"><span class="ni">📋</span>Enquiries</div>
+        <div class="nav-item" onclick="showPage('admissions',this)"><span class="ni">👤</span>Admissions</div>
+        <div class="nav-item" onclick="showPage('students',this)"><span class="ni">👥</span>Students</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Finance</div>
+        <div class="nav-item" onclick="showPage('fees',this)"><span class="ni">🧾</span>Fee Receipt</div>
+        <div class="nav-item" onclick="showPage('dues',this)"><span class="ni">⚠️</span>Fee Dues</div>
+        <div class="nav-item" onclick="showPage('payments',this)"><span class="ni">💰</span>Payments</div>
+        <div class="nav-item" onclick="showPage('expenses',this)"><span class="ni">💳</span>Expenses</div>
+        <div class="nav-item" onclick="showPage('reports',this)"><span class="ni">📈</span>Reports</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Operations</div>
+        <div class="nav-item" onclick="showPage('studyhall',this)"><span class="ni">🏢</span>Study Hall</div>
+        <div class="nav-item" onclick="showPage('whatsapp',this)"><span class="ni">💬</span>WhatsApp</div>
+      </div>
+    </div>
+    <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page active">
+        <div id="dash-stats" class="stat-grid"><div class="loading"><span class="spin"></span>Loading...</div></div>
+        <div class="card">
+          <div class="card-title">📊 Monthly Income vs Expenses</div>
+          <div class="chart-wrap" id="dash-chart"></div>
+          <div class="chart-legend">
+            <span><span class="dot" style="background:var(--green-mid)"></span>Income</span>
+            <span><span class="dot" style="background:#E24B4A"></span>Expenses</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENQUIRIES -->
+      <div id="page-enquiries" class="page">
+        <div class="toolbar">
+          <div class="search-wrap"><input type="text" id="enq-search" placeholder="Search name, mobile..." oninput="filterEnquiries()"></div>
+          <select id="enq-filter-status" onchange="filterEnquiries()">
+            <option value="">All Status</option>
+            <option>New</option><option>Interested</option><option>Joined</option><option>Not Interested</option>
+          </select>
+          <select id="enq-filter-type" onchange="filterEnquiries()">
+            <option value="">All Admission Types</option>
+            <option>Study Hall</option><option>Tutorial</option><option>Mock Exams</option>
+          </select>
+          <button class="btn btn-primary" onclick="showEnqForm()">+ New Enquiry</button>
+          <button class="btn" onclick="exportTableCSV('enq-table','Enquiries')">⬇ Export</button>
+        </div>
+        <div id="enq-form-wrap" style="display:none">
+          <div class="card">
+            <div class="card-title" id="enq-form-title">New Enquiry</div>
+            <input type="hidden" id="enq-id">
+            <div class="form-row">
+              <div class="fg"><label>Enquiry Date</label><input type="date" id="enq-date"></div>
+              <div class="fg"><label>Name *</label><input type="text" id="enq-name" placeholder="Full name"></div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>Mobile *</label><input type="tel" id="enq-mobile" placeholder="10-digit mobile"></div>
+              <div class="fg"><label>Alternate Mobile</label><input type="tel" id="enq-altmobile"></div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>Admission Type *</label>
+                <select id="enq-visiting" onchange="toggleEnqFields()">
+                  <option value="">Select...</option>
+                  <option>Study Hall</option><option>Tutorial</option><option>Mock Exams</option>
+                </select>
+              </div>
+              <div class="fg" id="enq-class-wrap" style="display:none">
+                <label>Class</label>
+                <select id="enq-class"><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Intermediate-I</option><option>Intermediate-II</option></select>
+              </div>
+            </div>
+            <div class="form-row" id="enq-board-wrap" style="display:none">
+              <div class="fg"><label>Board</label><select id="enq-board"><option>SSC</option><option>CBSE</option><option>ICSE</option><option>Others</option></select></div>
+              <div class="fg"></div>
+            </div>
+            <div class="form-row" id="enq-prep-wrap" style="display:none">
+              <div class="fg"><label>Preparing For</label>
+                <select id="enq-prep"><option>JEE</option><option>NEET</option><option>LAWCET</option>
+<option>GATE</option>
+<option>AEE</option>
+<option>SSC & CGL</option>
+<option>TG-SI</option>
+<option>PG (NEET)</option>
+<option>DEO</option>
+<option>BANKING</option>
+<option>PROFESSIONAL WORK</option>
+<option>CA</option>
+<option>RAILWAY</option>
+<option>GROUPS</option>
+<option>LLB</option>
+<option>TSPSC</option><option>EAMCET</option><option>Foundation</option><option>TSPSC</option><option>UPSC</option><option>Others</option></select>
+              </div>
+              <div class="fg"></div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>How Did You Know About NIC?</label>
+                <select id="enq-source"><option>Google</option><option>WhatsApp</option><option>Friends</option><option>Banner</option><option>Social Media</option><option>Walk-In</option><option>Others</option></select>
+              </div>
+              <div class="fg"><label>Status</label>
+                <select id="enq-status"><option>New</option><option>Interested</option><option>Joined</option><option>Not Interested</option></select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>Follow-up Date</label><input type="date" id="enq-followup"></div>
+              <div class="fg"><label>Remarks</label><input type="text" id="enq-remarks" placeholder="Notes..."></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="saveEnquiry()">💾 Save Enquiry</button>
+              <button class="btn" onclick="hideEnqForm()">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbl-wrap">
+            <table id="enq-table">
+              <thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>Admission Type</th><th>Source</th><th>Follow-up</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="enq-body"><tr><td colspan="8" class="loading"><span class="spin"></span>Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMISSIONS -->
+      <div id="page-admissions" class="page">
+        <div class="card">
+          <div class="card-title">👤 New Admission</div>
+          <div class="form-row">
+            <div class="fg"><label>Admission ID (Auto)</label><input id="adm-id" readonly></div>
+            <div class="fg"><label>Name *</label><input id="adm-name" placeholder="Student full name"></div>
+          </div>
+          <div class="form-row c3">
+            <div class="fg"><label>Gender</label><select id="adm-gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+            <div class="fg"><label>Age</label><input type="number" id="adm-age" min="5" max="60"></div>
+            <div class="fg"><label>Date of Birth</label><input type="date" id="adm-dob"></div>
+          </div>
+          <div class="section-div">📚 Academic Details</div>
+          <div class="form-row c3">
+            <div class="fg"><label>Class / Education</label><input id="adm-class" placeholder="e.g. Class 10"></div>
+            <div class="fg"><label>School / College</label><input id="adm-school" placeholder="Institution name"></div>
+            <div class="fg"><label>Board</label><select id="adm-board"><option>SSC</option><option>CBSE</option><option>ICSE</option><option>Intermediate</option><option>Others</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="fg"><label>Exam Preparing For</label><select id="adm-prep"><option>JEE</option><option>LAWCET</option><option>GATE</option>
+<option>AEE</option><option>SSC & CGL</option><option>TG-SI</option><option>PG (NEET)</option><option>DEO</option><option>BANKING</option><option>PROFESSIONAL WORK</option><option>CA</option><option>RAILWAY</option><option>GROUPS</option><option>LLB</option>
+<option>TSPSC</option><option>NEET</option><option>EAMCET</option><option>Foundation</option><option>TSPSC</option><option>UPSC</option><option>Others</option><option>N/A</option></select></div>
+            <div class="fg"><label>Medium</label><select id="adm-medium"><option>Telugu</option><option>English</option><option>Hindi</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="fg"><label>Admission Type *</label><select id="adm-joinedfor"><option>Study Hall</option><option>Tutorial</option><option>Mock Exams</option><option>Library</option></select></div>
+            <div class="fg"><label>Mock Test Required</label><select id="adm-mock"><option>No</option><option>Yes</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="fg"><label>Cabin ID</label><select id="adm-cabin"><option value="">None</option></select></div>
+            <div class="fg"><label>Membership Start Date</label><input type="date" id="adm-start"></div>
+          </div>
+          <div class="form-row">
+            <div class="fg"><label>Membership End Date</label><input type="date" id="adm-end"></div>
+            <div class="fg"></div>
+          </div>
+          <div class="section-div">👨‍👩‍👧 Parent / Guardian Details</div>
+          <div class="form-row">
+            <div class="fg"><label>Parent Name</label><input id="adm-parent" placeholder="Full name"></div>
+            <div class="fg"><label>Relationship</label><select id="adm-rel"><option>Father</option><option>Mother</option><option>Brother</option>
+<option>Husband</option><option>Sister</option><option>Others</option><option>Guardian</option></select></div>
+          </div>
+          <div class="form-row c3">
+            <div class="fg"><label>Mobile *</label><input type="tel" id="adm-pmobile" placeholder="Parent mobile"></div>
+            <div class="fg"><label>Alternate Mobile</label><input type="tel" id="adm-altmobile"></div>
+            <div class="fg"><label>Email</label><input type="email" id="adm-email"></div>
+          </div>
+          <div class="form-row c1">
+            <div class="fg"><label>Address</label><input id="adm-address" placeholder="Full address"></div>
+          </div>
+          <div class="form-row">
+            <div class="fg"><label>Referred By</label><input id="adm-ref" placeholder="Name or source"></div>
+            <div class="fg"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveAdmission()">✅ Save Admission</button>
+            <button class="btn" onclick="clearAdmission()">🔄 Clear Form</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STUDENTS -->
+      <div id="page-students" class="page">
+        <!-- Birthday & Renewal Info Panels -->
+        <div class="grid3" id="stu-info-panels">
+          <div class="card" id="stu-bday-today">
+            <div class="card-title">🎂 Today's Birthdays</div>
+            <div id="stu-bdays-today-body"><div class="loading"><span class="spin"></span></div></div>
+          </div>
+          <div class="card" id="stu-bday-week">
+            <div class="card-title">📅 This Week's Birthdays</div>
+            <div id="stu-bdays-week-body"><div class="loading"><span class="spin"></span></div></div>
+          </div>
+          <div class="card" id="stu-renewals">
+            <div class="card-title">🔔 Upcoming Renewals (15 Days)</div>
+            <div id="stu-renewals-body"><div class="loading"><span class="spin"></span></div></div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap" style="flex:1"><input type="text" id="stu-search" placeholder="Search by name, ID, mobile..." oninput="filterStudents()"></div>
+          <select id="stu-filter" onchange="filterStudents()">
+            <option value="">All Admission Types</option><option>Study Hall</option><option>Tutorial</option><option>Mock Exams</option>
+          </select>
+          <select id="stu-status-filter" onchange="filterStudents()">
+            <option value="">All Status</option><option value="Active">🟢 Active</option><option value="Expired">🔴 Expired</option><option value="Inactive">⚪ Inactive</option>
+          </select>
+          <button class="btn" onclick="exportTableCSV('stu-table','Students')">⬇ Export</button>
+        </div>
+        <div class="card">
+          <div class="tbl-wrap">
+            <table id="stu-table">
+              <thead><tr><th>ID</th><th>Name</th><th>Mobile</th><th>Parent Mobile</th><th>Admission Type</th><th>Cabin</th><th>Valid Until</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="stu-body"><tr><td colspan="9" class="loading"><span class="spin"></span>Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- FEE RECEIPT -->
+      <div id="page-fees" class="page">
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title">🧾 Generate Fee Receipt</div>
+            <div class="fg" style="margin-bottom:12px">
+              <label>Search Student (Name or ID) *</label>
+              <div class="dropdown-wrap">
+                <input type="text" id="fee-search" placeholder="Type to search..." oninput="searchStudentDropdown()" autocomplete="off">
+                <div class="dropdown-list" id="fee-dropdown"></div>
+              </div>
+            </div>
+            <div id="fee-student-info" style="display:none;background:#f5f9f5;border:1px solid #c0dd97;border-radius:var(--radius);padding:10px;margin-bottom:12px;font-size:13px"></div>
+            <div class="form-row">
+              <div class="fg"><label>Admission Type</label><select id="fee-for"><option>Study Hall</option><option>Tutorial Classes</option><option>Library</option><option>Mock Exams</option><option>Others</option></select></div>
+              <div class="fg"><label>Package</label><select id="fee-pkg"><option>Daily</option><option>Weekly</option><option>10 Days</option><option>Monthly</option><option>Quarterly</option><option>Half-Yearly</option><option>Yearly</option></select></div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>Start Date</label><input type="date" id="fee-start"></div>
+              <div class="fg"><label>End Date</label><input type="date" id="fee-end"></div>
+            </div>
+            <div class="form-row c3">
+              <div class="fg"><label>Total Fee (₹)</label><input type="number" id="fee-total" oninput="calcBalance()" placeholder="0"></div>
+              <div class="fg"><label>Amount Paid (₹)</label><input type="number" id="fee-paid" oninput="calcBalance()" placeholder="0"></div>
+              <div class="fg"><label>Balance (₹)</label><input type="number" id="fee-balance" readonly placeholder="0" style="color:var(--red);font-weight:600"></div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>Payment Mode</label><select id="fee-mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div>
+              <div class="fg"><label>Transaction Ref No.</label><input id="fee-ref" placeholder="UPI / Cheque ref"></div>
+            </div>
+            <div class="fg" style="margin-bottom:12px"><label>Received By</label><input id="fee-by" value="Admin"></div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="generateReceipt()">🧾 Generate Receipt</button>
+            </div>
+          </div>
+          <div id="receipt-preview"></div>
+        </div>
+      </div>
+
+      <!-- FEE DUES -->
+      <div id="page-dues" class="page">
+        <div id="dues-stats" class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))"></div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <div class="card-title" style="margin:0">Fee Dues &amp; Expiring Memberships</div>
+            <button class="btn btn-success btn-sm" onclick="showPage('whatsapp',document.querySelectorAll('.nav-item')[10])">📲 Bulk WhatsApp</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Mobile</th><th>Admission Type</th><th>Expires On</th><th>Balance Due</th><th>Days Left</th><th>Action</th></tr></thead>
+              <tbody id="dues-body"><tr><td colspan="7" class="loading"><span class="spin"></span>Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📲 WhatsApp Reminder Templates</div>
+          <div class="wa-box"><strong>Template 1 – Fee Reminder</strong>Dear [Student Name],<br>Your fee of ₹[Amount] is pending.<br>Kindly make payment on or before [Due Date].<br>NIC Academy Contact: 8901989999</div>
+          <div class="wa-box"><strong>Template 2 – Membership Renewal</strong>Dear [Student Name],<br>Your Study Hall membership will expire on [Date].<br>Please renew to continue your access.<br>NIC Academy</div>
+        </div>
+      </div>
+
+      <!-- PAYMENTS -->
+      <div id="page-payments" class="page">
+        <div class="toolbar">
+          <input type="date" id="pay-from">
+          <span style="color:var(--muted);font-size:13px;flex-shrink:0">to</span>
+          <input type="date" id="pay-to">
+          <select id="pay-mode"><option value="">All Modes</option><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select>
+          <button class="btn btn-primary" onclick="loadPayments()">Filter</button>
+          <button class="btn" onclick="exportTableCSV('pay-table','Payments')">⬇ Export</button>
+        </div>
+        <div id="pay-stats" class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-bottom:16px"></div>
+        <div class="card">
+          <div class="tbl-wrap">
+            <table id="pay-table">
+              <thead><tr><th>Receipt No</th><th>Date</th><th>Student</th><th>Admission Type</th><th>Package</th><th>Total</th><th>Paid</th><th>Balance</th><th>Mode</th></tr></thead>
+              <tbody id="pay-body"><tr><td colspan="9" class="loading"><span class="spin"></span>Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STUDY HALL -->
+      <div id="page-studyhall" class="page">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+          <h2 style="font-size:16px;font-weight:700">🏢 Study Hall — Cabin Management</h2>
+          <button class="btn btn-primary" onclick="openCabinModal()">+ Add New Cabin</button>
+        </div>
+        <div id="sh-stats" class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))"></div>
+        <div class="card">
+          <div class="card-title">Cabin Status Map</div>
+          <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap">
+            <span>🟢 Available</span><span>🟡 Occupied</span><span>🔵 Reserved</span><span>🔴 Maintenance</span>
+          </div>
+          <div class="cabin-map" id="cabin-map"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">All Cabins</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Cabin ID</th><th>Type</th><th>Status</th><th>Occupied By</th><th>Since</th><th>Notes</th><th>Change Status</th><th>Actions</th></tr></thead>
+              <tbody id="cabin-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPENSES -->
+      <div id="page-expenses" class="page">
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title">➕ Add Expense</div>
+            <div class="form-row">
+              <div class="fg"><label>Date *</label><input type="date" id="exp-date"></div>
+              <div class="fg"><label>Category *</label>
+                <select id="exp-cat"><option>Rent</option><option>Electricity</option><option>Internet</option><option>Salaries</option><option>Water</option><option>Maintenance</option><option>Marketing</option><option>Stationery</option><option>Miscellaneous</option></select>
+              </div>
+            </div>
+            <div class="form-row c1">
+              <div class="fg"><label>Description</label><input id="exp-desc" placeholder="Brief description"></div>
+            </div>
+            <div class="form-row">
+              <div class="fg"><label>Amount (₹) *</label><input type="number" id="exp-amount" placeholder="0.00"></div>
+              <div class="fg"><label>Paid By</label><input id="exp-by" value="Admin"></div>
+            </div>
+            <div class="btn-row"><button class="btn btn-primary" onclick="saveExpense()">💾 Save Expense</button></div>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 This Month's Breakdown</div>
+            <div id="exp-breakdown"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+            <div class="card-title" style="margin:0">Expense History</div>
+            <button class="btn" onclick="exportTableCSV('exp-table','Expenses')">⬇ Export</button>
+          </div>
+          <div class="tbl-wrap">
+            <table id="exp-table">
+              <thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Paid By</th><th>Delete</th></tr></thead>
+              <tbody id="exp-body"><tr><td colspan="7" class="loading"><span class="spin"></span>Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="page-reports" class="page">
+        <div class="toolbar">
+          <select id="rpt-period" onchange="updateReportDates()">
+            <option value="month">This Month</option><option value="week">This Week</option>
+            <option value="quarter">This Quarter</option><option value="year">This Year</option><option value="custom">Custom Range</option>
+          </select>
+          <input type="date" id="rpt-from" style="display:none">
+          <input type="date" id="rpt-to" style="display:none">
+          <button class="btn btn-primary" onclick="loadReport()">Generate</button>
+          <button class="btn" onclick="window.print()">🖨 Print</button>
+          <button class="btn" onclick="exportTableCSV('rpt-tbl','Report')">⬇ Export</button>
+        </div>
+        <div id="rpt-summary" class="grid3"></div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title">Income vs Expenses</div>
+            <div class="chart-wrap" id="rpt-chart" style="height:120px"></div>
+            <div class="chart-legend"><span><span class="dot" style="background:var(--green-mid)"></span>Income</span><span><span class="dot" style="background:#E24B4A"></span>Expenses</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Payment Mode Breakdown</div>
+            <div id="rpt-modes"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fee Transactions</div>
+          <div class="tbl-wrap">
+            <table id="rpt-tbl">
+              <thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Admission Type</th><th>Package</th><th>Paid</th><th>Mode</th></tr></thead>
+              <tbody id="rpt-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WHATSAPP -->
+      <div id="page-whatsapp" class="page">
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title">💬 Send Custom Message</div>
+            <div class="fg" style="margin-bottom:10px">
+              <label>Category</label>
+              <select id="wa-cat" onchange="loadWATemplate()">
+                <option>Fee Reminder</option><option>Admission Confirmation</option><option>Membership Renewal</option>
+                <option>Exam Wishes</option><option>Holiday Notice</option><option>New Batch Announcement</option>
+                <option>Mock Exam Notification</option><option>Study Tips</option>
+              </select>
+            </div>
+            <div class="fg" style="margin-bottom:10px">
+              <label>Send To</label>
+              <select id="wa-to" onchange="toggleWAStudent()">
+                <option value="individual">Individual Student</option><option value="all">All Active Students</option>
+                <option value="studyhall">Study Hall Members</option><option value="tutorial">Tutorial Students</option>
+                <option value="due">Fee Due Students</option>
+              </select>
+            </div>
+            <div class="fg" id="wa-student-wrap" style="margin-bottom:10px">
+              <label>Select Student</label>
+              <select id="wa-student"><option value="">-- select student --</option></select>
+            </div>
+            <div class="fg" style="margin-bottom:12px">
+              <label>Message</label>
+              <textarea id="wa-msg" rows="6" placeholder="Type your message..."></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-success" onclick="sendWhatsApp()">📲 Open WhatsApp</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">📋 Message Templates</div>
+            <div id="wa-templates"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /main-content -->
+  </div><!-- /app-body -->
+</div><!-- /app -->
+
+<!-- STUDENT EDIT MODAL -->
+<div class="modal-bg" id="stu-edit-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-title">
+      <span>✏️ Edit Student</span>
+      <span class="modal-close" onclick="closeStudentModal()">✕</span>
+    </div>
+    <input type="hidden" id="sedit-id">
+    <div class="form-row">
+      <div class="fg"><label>Admission ID</label><input id="sedit-admid" readonly></div>
+      <div class="fg"><label>Name *</label><input id="sedit-name" placeholder="Student full name"></div>
+    </div>
+    <div class="form-row c3">
+      <div class="fg"><label>Gender</label><select id="sedit-gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="fg"><label>Age</label><input type="number" id="sedit-age" min="5" max="60"></div>
+      <div class="fg"><label>Date of Birth</label><input type="date" id="sedit-dob"></div>
+    </div>
+    <div class="section-div">Academic Details</div>
+    <div class="form-row c3">
+      <div class="fg"><label>Class / Education</label><input id="sedit-class" placeholder="e.g. Class 10"></div>
+      <div class="fg"><label>School / College</label><input id="sedit-school"></div>
+      <div class="fg"><label>Board</label><select id="sedit-board"><option>SSC</option><option>CBSE</option><option>ICSE</option><option>Intermediate</option><option>Others</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Exam Preparing For</label><select id="sedit-prep"><option>JEE</option><option>NEET</option><option>LAWCET</option>
+<option>GATE</option>
+<option>AEE</option>
+<option>SSC & CGL</option>
+<option>TG-SI</option>
+<option>PG (NEET)</option>
+<option>DEO</option>
+<option>BANKING</option>
+<option>PROFESSIONAL WORK</option>
+<option>CA</option>
+<option>RAILWAY</option>
+<option>GROUPS</option>
+<option>LLB</option>
+<option>TSPSC</option><option>EAMCET</option><option>Foundation</option><option>TSPSC</option><option>UPSC</option><option>Others</option></select></div>
+      <div class="fg"><label>Medium</label><select id="sedit-medium"><option>Telugu</option><option>English</option><option>Hindi</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Admission Type *</label><select id="sedit-joinedfor"><option>Study Hall</option><option>Tutorial</option><option>Mock Exams</option><option>Library</option></select></div>
+      <div class="fg"><label>Mock Test Required</label><select id="sedit-mock"><option>No</option><option>Yes</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Cabin ID</label><select id="sedit-cabin"><option value="">None</option></select></div>
+      <div class="fg"><label>Membership Start Date</label><input type="date" id="sedit-start"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Membership End Date</label><input type="date" id="sedit-end"></div>
+      <div class="fg"><label>Student Status</label>
+        <select id="sedit-status" onchange="toggleInactiveReason()"><option>Active</option><option>Inactive</option></select>
+      </div>
+    </div>
+    <div class="form-row" id="sedit-reason-row" style="display:none">
+      <div class="fg"><label>Reason for Inactive</label>
+        <select id="sedit-reason"><option value="">-- select --</option><option>Left Temporarily</option><option>Left Permanently</option><option>Other</option></select>
+      </div>
+      <div class="fg"></div>
+    </div>
+    <div class="section-div">Parent / Guardian Details</div>
+    <div class="form-row">
+      <div class="fg"><label>Parent Name</label><input id="sedit-parent" placeholder="Full name"></div>
+      <div class="fg"><label>Relationship</label><select id="sedit-rel"><option>Father</option><option>Mother</option><option>Guardian</option></select></div>
+    </div>
+    <div class="form-row c3">
+      <div class="fg"><label>Mobile *</label><input type="tel" id="sedit-pmobile" placeholder="Parent mobile"></div>
+      <div class="fg"><label>Alternate Mobile</label><input type="tel" id="sedit-altmobile"></div>
+      <div class="fg"><label>Email</label><input type="email" id="sedit-email"></div>
+    </div>
+    <div class="form-row c1">
+      <div class="fg"><label>Address</label><input id="sedit-address"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Referred By</label><input id="sedit-ref"></div>
+      <div class="fg"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveStudentEdit()">💾 Save Changes</button>
+      <button class="btn" onclick="closeStudentModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CABIN MODAL -->
+<div class="modal-bg" id="cabin-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="cabin-modal-title">Add New Cabin</span>
+      <span class="modal-close" onclick="closeCabinModal()">✕</span>
+    </div>
+    <input type="hidden" id="cabin-edit-id">
+    <div class="form-row">
+      <div class="fg"><label>Cabin ID / Number *</label><input id="cabin-id-inp" placeholder="e.g. C-01 or Cabin 1"></div>
+      <div class="fg"><label>Type</label><select id="cabin-type-inp"><option>AC</option><option>Non-AC</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Status</label>
+        <select id="cabin-status-inp"><option>Available</option><option>Occupied</option><option>Reserved</option><option>Maintenance</option></select>
+      </div>
+      <div class="fg"><label>Notes</label><input id="cabin-notes-inp" placeholder="Optional notes"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveCabin()">💾 Save Cabin</button>
+      <button class="btn" onclick="closeCabinModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const LOGO_B64 = "Logo.jpg";
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbymkOg9YFCUk1XTtEKgmOHD-TizQx-rM5zQbZsNiWmiSxUzlhMuLns77xNhgDOFknHM/exec';
+
+// ── DATA STORE ────────────────────────────────────────────────
+let allStudents=[], allEnquiries=[], allFees=[], allExpenses=[], allCabins=[];
+
+// ── LOGIN ─────────────────────────────────────────────────────
+// stores current session
+let currentUser = null;
+
+async function doLogin(){
+  const usr = document.getElementById('usr-input').value.trim();
+  const pwd = document.getElementById('pwd-input').value.trim();
+  if(!usr || !pwd){ document.getElementById('login-err').textContent='Please enter username and password'; return; }
+  document.getElementById('login-err').textContent='';
+  try{
+    const res = await api('login', {username: usr, password: pwd});
+    currentUser = res; // { username, role, allowedPages }
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').classList.add('show');
+    document.getElementById('login-logo').src = LOGO_B64;
+    document.getElementById('topbar-logo').src = LOGO_B64;
+    document.getElementById('topbar-user').textContent = res.role + ': ' + res.username;
+    applyMenuAccess(res.allowedPages || []);
+    await loadAllData();
+    loadDashboard();
+  }catch(e){
+    document.getElementById('login-err').textContent = e.message||'Login failed';
+  }
+}
+
+function applyMenuAccess(allowedPages){
+  // Map page ids to their nav-item elements
+  document.querySelectorAll('.nav-item').forEach(function(el){
+    // Extract page id from onclick e.g. showPage('dashboard',this)
+    const match = el.getAttribute('onclick') && el.getAttribute('onclick').match(/showPage\(['"]([^'"]+)['"]/);
+    if(match){
+      const pageId = match[1];
+      if(allowedPages.length === 0 || allowedPages.indexOf(pageId) !== -1){
+        el.style.display = '';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+  });
+  // Show first allowed page
+  if(allowedPages.length > 0){
+    const firstNav = Array.from(document.querySelectorAll('.nav-item')).find(function(el){
+      const match = el.getAttribute('onclick') && el.getAttribute('onclick').match(/showPage\(['"]([^'"]+)['"]/);
+      return match && allowedPages.indexOf(match[1]) !== -1;
+    });
+    if(firstNav) firstNav.click();
+  }
+}
+
+function logout(){
+  currentUser = null;
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('usr-input').value='';
+  document.getElementById('pwd-input').value='';
+  document.getElementById('topbar-user').textContent='';
+  // Reset all nav items to visible for next login
+  document.querySelectorAll('.nav-item').forEach(function(el){ el.style.display=''; });
+}
+
+// ── API ───────────────────────────────────────────────────────
+async function api(action, body={}){
+  try{
+    const res = await fetch(APPS_SCRIPT_URL,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({action,...body}),
+      redirect:'follow'
+    });
+    const text = await res.text();
+    const json = JSON.parse(text);
+    if(!json.success) throw new Error(json.error||'API Error');
+    return json.data;
+  }catch(e){
+    // Fallback GET
+    const url = APPS_SCRIPT_URL+'?payload='+encodeURIComponent(JSON.stringify({action,...body}));
+    const res2 = await fetch(url,{method:'GET',redirect:'follow'});
+    const text2 = await res2.text();
+    const json2 = JSON.parse(text2);
+    if(!json2.success) throw new Error(json2.error||'API Error');
+    return json2.data;
+  }
+}
+
+// ── LOAD ALL DATA ────────────────────────────────────────────
+async function loadAllData(){
+  try{
+    [allStudents,allEnquiries,allFees,allExpenses,allCabins] = await Promise.all([
+      api('getStudents'),api('getEnquiries'),api('getFees'),api('getExpenses'),api('getCabins')
+    ]);
+    renderEnquiries(allEnquiries);
+    renderStudents(allStudents);
+    renderStudentPagePanels();
+    renderPaymentsTable(allFees);
+    renderExpenses(allExpenses);
+    renderCabins(allCabins);
+    renderDues();
+    populateWAStudents();
+    populateCabinSelect();
+    populateFeeDropdown();
+  }catch(e){ toast('Load error: '+e.message,true); }
+}
+
+// ── PAGE NAV ──────────────────────────────────────────────────
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  if(el) el.classList.add('active');
+  closeSidebar();
+  if(id==='dashboard') loadDashboard();
+  if(id==='reports'){updateReportDates();loadReport();}
+  if(id==='payments') loadPayments();
+  if(id==='dues') renderDues();
+  if(id==='students') renderStudentPagePanels();
+}
+
+// ── SIDEBAR TOGGLE ────────────────────────────────────────────
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('overlay');
+  sb.classList.toggle('open');
+  ov.classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ── TOAST ────────────────────────────────────────────────────
+function toast(msg,isErr=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.display='block';
+  t.style.background=isErr?'#A32D2D':'#1a4a2e';
+  clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500);
+}
+
+// ── HELPERS ───────────────────────────────────────────────────
+function v(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function fmt(n){return(parseFloat(n)||0).toLocaleString('en-IN');}
+function fmtDateTime(d){
+  d=d?new Date(d):new Date();
+  const p=x=>String(x).padStart(2,'0');
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function fmtDate(d){
+  d=d?new Date(d):new Date();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const p=x=>String(x).padStart(2,'0');
+  return `${p(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function todayStr(){return new Date().toISOString().split('T')[0];}
+function safe(val){return (val===undefined||val===null||val==='undefined'||val==='null')?'':String(val);}
+function pillClass(s){
+  const m={New:'new',Interested:'interested',Joined:'joined','Not Interested':'notint',
+    Available:'available',Occupied:'occupied',Reserved:'reserved',Maintenance:'maintenance',
+    Paid:'paid',Due:'due',Active:'active',Expired:'expired'};
+  return m[s]||'new';
+}
+function exportTableCSV(tid,name){
+  const rows=document.querySelectorAll('#'+tid+' tr');
+  const csv=Array.from(rows).map(r=>
+    Array.from(r.querySelectorAll('th,td')).map(c=>'"'+c.textContent.replace(/"/g,'""').trim()+'"').join(',')
+  ).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=name+'_'+todayStr()+'.csv';a.click();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function loadDashboard(){
+  try{
+    const d=await api('getDashboard');
+    document.getElementById('dash-stats').innerHTML=`
+      <div class="stat-card acc-blue"><div class="stat-label">Total Enquiries</div><div class="stat-val">${d.totalEnquiries||0}</div></div>
+      <div class="stat-card acc-green"><div class="stat-label">Active Students</div><div class="stat-val">${d.activeStudents||0}</div></div>
+      <div class="stat-card acc-blue"><div class="stat-label">Study Hall Members</div><div class="stat-val">${d.studyHallMembers||0}</div></div>
+      <div class="stat-card acc-blue"><div class="stat-label">Tutorial Students</div><div class="stat-val">${d.tutorialStudents||0}</div></div>
+      <div class="stat-card acc-blue"><div class="stat-label">Mock Exam Students</div><div class="stat-val">${d.mockExamStudents||0}</div></div>
+      <div class="stat-card acc-green"><div class="stat-label">Today's Collection</div><div class="stat-val">₹${fmt(d.todayCollection)}</div></div>
+      <div class="stat-card acc-green"><div class="stat-label">Monthly Collection</div><div class="stat-val">₹${fmt(d.monthCollection)}</div></div>
+      <div class="stat-card acc-red"><div class="stat-label">Pending Fees</div><div class="stat-val">₹${fmt(d.pendingFees)}</div></div>
+      <div class="stat-card acc-green"><div class="stat-label">Available Cabins</div><div class="stat-val">${d.availCabins||0}</div></div>
+      <div class="stat-card acc-amber"><div class="stat-label">Occupied Cabins</div><div class="stat-val">${d.occCabins||0}</div></div>
+      <div class="stat-card acc-red"><div class="stat-label">Expenses This Month</div><div class="stat-val">₹${fmt(d.monthExpenses)}</div></div>
+      <div class="stat-card ${(d.profit||0)>=0?'acc-green':'acc-red'}"><div class="stat-label">Profit This Month</div><div class="stat-val">₹${fmt(d.profit)}</div></div>
+    `;
+    renderDashChart();
+  }catch(e){toast('Dashboard error: '+e.message,true);}
+}
+
+function renderBirthdays(){
+  const today=todayStr();
+  const mmdd=today.substring(5); // MM-DD
+  const bdays=allStudents.filter(s=>{
+    const dob=safe(s['Date of Birth']);
+    return dob && dob.substring(5)===mmdd;
+  });
+  const el=document.getElementById('dash-birthdays');
+  if(!bdays.length){el.innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px 0">🎂 No birthdays today</div>';return;}
+  el.innerHTML=bdays.map(s=>`
+    <div class="bday-card">
+      <div class="bday-icon">🎂</div>
+      <div class="bday-info">
+        <div class="bday-name">${safe(s.Name)||'—'}</div>
+        <div class="bday-meta">${safe(s['Admission ID'])} · ${safe(s['Joined For'])||'—'} · 📞 ${safe(s['Parent Mobile'])||'—'}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderRenewals(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const in15=new Date(today);in15.setDate(in15.getDate()+15);
+  const upcoming=allStudents.filter(s=>{
+    if(getStudentStatus(s).cls==='inactive') return false; // skip students who've already left
+    const end=new Date(safe(s['Membership End Date']));
+    return !isNaN(end)&&end>=today&&end<=in15;
+  }).sort((a,b)=>new Date(a['Membership End Date'])-new Date(b['Membership End Date']));
+  const el=document.getElementById('dash-renewals');
+  if(!upcoming.length){el.innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px 0">✅ No renewals in next 15 days</div>';return;}
+  el.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Expires</th><th>Days</th></tr></thead><tbody>
+    ${upcoming.map(s=>{
+      const days=Math.ceil((new Date(s['Membership End Date'])-today)/86400000);
+      const c=days<=3?'color:var(--red)':days<=7?'color:var(--amber)':'';
+      return `<tr><td>${safe(s.Name)}</td><td>${safe(s['Joined For'])}</td><td style="${c}">${safe(s['Membership End Date'])}</td><td style="${c}">${days}d</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function renderDashChart(){
+  const now=new Date(),y=now.getFullYear();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const incArr=new Array(6).fill(0),expArr=new Array(6).fill(0);
+  const m=now.getMonth();
+  for(let i=5;i>=0;i--){
+    const mi=(m-i+12)%12;
+    const yi=m-i<0?y-1:y;
+    const key=`${yi}-${String(mi+1).padStart(2,'0')}`;
+    allFees.forEach(f=>{
+      const dt=safe(f['Date & Time']);
+      const parts=dt.split('/');
+      if(parts.length>=3){const fd=parts[2].substring(0,4)+'-'+parts[1]+'-'+parts[0];if(fd.startsWith(key))incArr[5-i]+=(parseFloat(f['Amount Paid'])||0);}
+    });
+    allExpenses.forEach(e=>{const d=safe(e['Date']);if(d.startsWith(key))expArr[5-i]+=(parseFloat(e['Amount'])||0);});
+  }
+  const labels=[];for(let i=5;i>=0;i--){labels.push(months[(m-i+12)%12]);}
+  const maxV=Math.max(...incArr,...expArr,1);
+  document.getElementById('dash-chart').innerHTML=labels.map((lbl,i)=>`
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+      <div style="flex:1;display:flex;gap:2px;align-items:flex-end;width:100%">
+        <div class="bar income" style="height:${Math.round(incArr[i]/maxV*95)}%;flex:1" title="Income ₹${fmt(incArr[i])}"></div>
+        <div class="bar exp" style="height:${Math.round(expArr[i]/maxV*95)}%;flex:1" title="Expense ₹${fmt(expArr[i])}"></div>
+      </div>
+      <div style="font-size:9px;color:var(--muted)">${lbl}</div>
+    </div>`).join('');
+}
+
+// ── ENQUIRIES ─────────────────────────────────────────────────
+function renderEnquiries(data){
+  const body=document.getElementById('enq-body');
+  if(!data.length){body.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No enquiries found</td></tr>';return;}
+  body.innerHTML=data.map(e=>{
+    const at=safe(e['Admission Type'])||safe(e['Visiting For'])||'—';
+    const prep=safe(e['Preparing For']);
+    const cls=safe(e['Class (if Tutorial)']);
+    const detail=prep?` (${prep})`:cls?` – ${cls}`:'';
+    return `<tr>
+      <td>${safe(e['Enquiry Date'])||'—'}</td>
+      <td><strong>${safe(e.Name)||'—'}</strong></td>
+      <td>${safe(e.Mobile)||'—'}</td>
+      <td>${at}${detail}</td>
+      <td>${safe(e['How Did You Know'])||'—'}</td>
+      <td>${safe(e['Follow-up Date'])||'—'}</td>
+      <td><span class="pill pill-${pillClass(e.Status)}">${safe(e.Status)||'New'}</span></td>
+      <td style="display:flex;gap:4px">
+        <button class="btn btn-sm" onclick="editEnquiry('${safe(e['Enquiry ID'])}')">✏️</button>
+        <button class="btn btn-sm btn-primary" onclick="convertToAdmission('${safe(e['Enquiry ID'])}')">→ Admit</button>
+      </td></tr>`;
+  }).join('');
+}
+
+function filterEnquiries(){
+  const q=v('enq-search').toLowerCase();
+  const st=v('enq-filter-status');
+  const at=v('enq-filter-type');
+  renderEnquiries(allEnquiries.filter(e=>{
+    const name=safe(e.Name).toLowerCase();
+    const mob=safe(e.Mobile).toLowerCase();
+    const type=safe(e['Admission Type'])||safe(e['Visiting For']);
+    return (!q||(name.includes(q)||mob.includes(q)))&&(!st||e.Status===st)&&(!at||type===at);
+  }));
+}
+
+function showEnqForm(){
+  document.getElementById('enq-form-wrap').style.display='block';
+  document.getElementById('enq-form-title').textContent='New Enquiry';
+  document.getElementById('enq-id').value='';
+  document.getElementById('enq-date').value=todayStr();
+  ['enq-name','enq-mobile','enq-altmobile','enq-remarks','enq-followup'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('enq-visiting').value='';
+  document.getElementById('enq-status').value='New';
+  toggleEnqFields();
+  document.getElementById('enq-form-wrap').scrollIntoView({behavior:'smooth'});
+}
+function hideEnqForm(){document.getElementById('enq-form-wrap').style.display='none';}
+function toggleEnqFields(){
+  const val=v('enq-visiting');
+  document.getElementById('enq-class-wrap').style.display=val==='Tutorial'?'':'none';
+  document.getElementById('enq-board-wrap').style.display=val==='Tutorial'?'':'none';
+  document.getElementById('enq-prep-wrap').style.display=val==='Study Hall'?'':'none';
+}
+
+async function saveEnquiry(){
+  const name=v('enq-name'),mobile=v('enq-mobile');
+  if(!name||!mobile){toast('Name and mobile are required',true);return;}
+  const body={
+    enquiryDate:v('enq-date'),name,mobile,alternateMobile:v('enq-altmobile'),
+    visitingFor:v('enq-visiting'),admissionType:v('enq-visiting'),
+    class_:v('enq-class'),board:v('enq-board'),preparingFor:v('enq-prep'),
+    howKnew:v('enq-source'),remarks:v('enq-remarks'),followUpDate:v('enq-followup'),status:v('enq-status')
+  };
+  try{
+    await api('addEnquiry',body);
+    toast('Enquiry saved!');hideEnqForm();
+    allEnquiries=await api('getEnquiries');renderEnquiries(allEnquiries);
+  }catch(e){toast(e.message,true);}
+}
+
+function editEnquiry(id){
+  const e=allEnquiries.find(e=>e['Enquiry ID']===id);if(!e)return;
+  showEnqForm();
+  document.getElementById('enq-form-title').textContent='Edit Enquiry';
+  document.getElementById('enq-id').value=id;
+  document.getElementById('enq-date').value=safe(e['Enquiry Date']);
+  document.getElementById('enq-name').value=safe(e.Name);
+  document.getElementById('enq-mobile').value=safe(e.Mobile);
+  document.getElementById('enq-altmobile').value=safe(e['Alternate Mobile']);
+  const at=safe(e['Admission Type'])||safe(e['Visiting For']);
+  document.getElementById('enq-visiting').value=at;
+  document.getElementById('enq-remarks').value=safe(e.Remarks);
+  document.getElementById('enq-followup').value=safe(e['Follow-up Date']);
+  document.getElementById('enq-status').value=safe(e.Status)||'New';
+  toggleEnqFields();
+}
+
+function convertToAdmission(id){
+  const e=allEnquiries.find(e=>e['Enquiry ID']===id);if(!e)return;
+  showPage('admissions',document.querySelectorAll('.nav-item')[2]);
+  document.getElementById('adm-name').value=safe(e.Name);
+  document.getElementById('adm-pmobile').value=safe(e.Mobile);
+  const at=safe(e['Admission Type'])||safe(e['Visiting For']);
+  document.getElementById('adm-joinedfor').value=at||'Study Hall';
+  toast('Enquiry data loaded into admission form');
+}
+
+// ── ADMISSIONS ────────────────────────────────────────────────
+function populateCabinSelect(){
+  const sel=document.getElementById('adm-cabin');
+  const avail=allCabins.filter(c=>c.Status==='Available'||c.Status==='Reserved');
+  sel.innerHTML='<option value="">None</option>'+avail.map(c=>`<option value="${safe(c['Cabin ID'])}">${safe(c['Cabin ID'])} (${safe(c['AC / Non-AC'])})</option>`).join('');
+}
+
+async function saveAdmission(){
+  const name=v('adm-name'),pmobile=v('adm-pmobile');
+  if(!name||!pmobile){toast('Name and parent mobile are required',true);return;}
+  const body={
+    name,gender:v('adm-gender'),age:v('adm-age'),dob:v('adm-dob'),
+    classEducation:v('adm-class'),schoolName:v('adm-school'),board:v('adm-board'),
+    preparingFor:v('adm-prep'),medium:v('adm-medium'),joinedFor:v('adm-joinedfor'),
+    admissionType:v('adm-joinedfor'),mockTest:v('adm-mock'),cabinId:v('adm-cabin'),
+    startDate:v('adm-start'),endDate:v('adm-end'),parentName:v('adm-parent'),
+    relationship:v('adm-rel'),parentMobile:pmobile,altMobile:v('adm-altmobile'),
+    address:v('adm-address'),email:v('adm-email'),referredBy:v('adm-ref')
+  };
+  try{
+    const res=await api('addStudent',body);
+    toast('Admission saved! ID: '+res.id);
+    document.getElementById('adm-id').value=res.id;
+    allStudents=await api('getStudents');allCabins=await api('getCabins');
+    renderStudents(allStudents);renderCabins(allCabins);populateCabinSelect();populateWAStudents();populateFeeDropdown();
+  }catch(e){toast(e.message,true);}
+}
+function clearAdmission(){
+  ['adm-name','adm-age','adm-dob','adm-class','adm-school','adm-start','adm-end','adm-parent','adm-pmobile','adm-altmobile','adm-email','adm-address','adm-ref'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('adm-id').value='Auto-generated on save';
+}
+
+// ── STUDENTS ──────────────────────────────────────────────────
+// Determines a student's effective status.
+// Manual "Student Status" = Inactive always wins (student has left, temporarily or
+// permanently) regardless of whether their membership is still valid.
+// Otherwise status is derived from Membership End Date vs today.
+function getStudentStatus(s){
+  const manual=(safe(s['Student Status'])||'Active').toLowerCase();
+  if(manual==='inactive'){
+    return {label:'Inactive',cls:'inactive',reason:safe(s['Status Reason'])};
+  }
+  const today=todayStr();
+  const end=safe(s['Membership End Date']);
+  const isActive=end>=today&&end!=='';
+  return isActive?{label:'Active',cls:'active',reason:''}:{label:'Expired',cls:'expired',reason:''};
+}
+
+function renderStudents(data){
+  document.getElementById('stu-body').innerHTML=data.length
+    ? data.map(s=>{
+        const admType=safe(s['Joined For'])||safe(s['Admission Type'])||'—';
+        const st=getStudentStatus(s);
+        const title=st.reason?` title="${st.reason}"`:'';
+        return `<tr>
+          <td style="font-weight:700;color:var(--green)">${safe(s['Admission ID'])}</td>
+          <td>${safe(s.Name)||'—'}</td>
+          <td>${safe(s['Parent Mobile'])||'—'}</td>
+          <td>${safe(s['Alternate Mobile'])||'—'}</td>
+          <td>${admType}</td>
+          <td>${safe(s['Cabin ID'])||'—'}</td>
+          <td>${safe(s['Membership End Date'])||'—'}</td>
+          <td><span class="pill pill-${st.cls}"${title}>${st.label}</span></td>
+          <td style="display:flex;gap:4px;">
+            <button class="btn btn-sm btn-amber" onclick="openStudentEdit('${safe(s['Admission ID'])}')">✏️</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteStudent('${safe(s['Admission ID'])}')">🗑</button>
+          </td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">No students found</td></tr>';
+}
+
+function filterStudents(){
+  const q=v('stu-search').toLowerCase();
+  const f=v('stu-filter');
+  const st=v('stu-status-filter');
+  renderStudents(allStudents.filter(s=>{
+    const type=safe(s['Joined For'])||safe(s['Admission Type']);
+    const status=getStudentStatus(s).label;
+    return (!q||[safe(s['Admission ID']),safe(s.Name),safe(s['Parent Mobile'])].some(val=>val.toLowerCase().includes(q)))&&(!f||type===f)&&(!st||status===st);
+  }));
+}
+
+async function deleteStudent(id){
+  if(!confirm('Delete student '+id+'? This cannot be undone.'))return;
+  try{
+    await api('deleteStudent',{id});toast('Student deleted');
+    allStudents=await api('getStudents');renderStudents(allStudents);populateFeeDropdown();
+  }catch(e){toast(e.message,true);}
+}
+
+// ── FEE RECEIPT ───────────────────────────────────────────────
+let feeSelectedStudent=null;
+
+function populateFeeDropdown(){/* handled by search */}
+
+function searchStudentDropdown(){
+  const q=v('fee-search').toLowerCase();
+  const dl=document.getElementById('fee-dropdown');
+  if(q.length<1){dl.classList.remove('show');return;}
+  const matches=allStudents.filter(s=>
+    safe(s.Name).toLowerCase().includes(q)||safe(s['Admission ID']).toLowerCase().includes(q)||safe(s['Parent Mobile']).includes(q)
+  ).slice(0,10);
+  if(!matches.length){dl.innerHTML='<div class="dropdown-item" style="color:var(--muted)">No students found</div>';dl.classList.add('show');return;}
+  dl.innerHTML=matches.map(s=>`
+    <div class="dropdown-item" onclick="selectFeeStudent('${safe(s['Admission ID'])}')">
+      <strong>${safe(s.Name)||'—'}</strong>
+      <div class="di-id">${safe(s['Admission ID'])} · ${safe(s['Parent Mobile'])} · ${safe(s['Joined For'])||'—'}</div>
+    </div>`).join('');
+  dl.classList.add('show');
+}
+
+function selectFeeStudent(admId){
+  const s=allStudents.find(s=>s['Admission ID']===admId);
+  if(!s)return;
+  feeSelectedStudent=s;
+  document.getElementById('fee-search').value=safe(s.Name)+' ('+safe(s['Admission ID'])+')';
+  document.getElementById('fee-dropdown').classList.remove('show');
+  const admType=safe(s['Joined For'])||safe(s['Admission Type'])||'Study Hall';
+  document.getElementById('fee-student-info').style.display='block';
+  document.getElementById('fee-student-info').innerHTML=`
+    <strong>${safe(s.Name)}</strong> &nbsp;|&nbsp; <span style="color:var(--green)">${safe(s['Admission ID'])}</span>
+    &nbsp;|&nbsp; 📞 ${safe(s['Parent Mobile'])} &nbsp;|&nbsp; Cabin: ${safe(s['Cabin ID'])||'None'}
+    &nbsp;|&nbsp; Type: <strong>${admType}</strong>`;
+  document.getElementById('fee-for').value=admType.includes('Tutorial')?'Tutorial Classes':admType;
+  document.getElementById('fee-start').value=todayStr();
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.dropdown-wrap')) document.getElementById('fee-dropdown').classList.remove('show');
+});
+
+function calcBalance(){
+  const total=parseFloat(document.getElementById('fee-total').value)||0;
+  const paid=parseFloat(document.getElementById('fee-paid').value)||0;
+  document.getElementById('fee-balance').value=total-paid;
+}
+
+async function generateReceipt(){
+  if(!feeSelectedStudent){toast('Please select a student first',true);return;}
+  const total=parseFloat(v('fee-total'))||0;
+  const paid=parseFloat(v('fee-paid'))||0;
+  const s=feeSelectedStudent;
+  const admType=safe(s['Joined For'])||safe(s['Admission Type'])||'Study Hall';
+  const body={
+    admissionId:safe(s['Admission ID']),studentName:safe(s.Name),mobile:safe(s['Parent Mobile']),
+    joinedFor:v('fee-for'),admissionType:admType,package:v('fee-pkg'),cabinId:safe(s['Cabin ID']),
+    startDate:v('fee-start'),endDate:v('fee-end'),totalFee:total,amountPaid:paid,
+    balanceAmount:total-paid,paymentMode:v('fee-mode'),transactionRef:v('fee-ref'),receivedBy:v('fee-by')
+  };
+  try{
+    const res=await api('addFee',body);
+    toast('Receipt: '+res.receipt);
+    allFees=await api('getFees');renderPaymentsTable(allFees);
+    const now = new Date();
+    const billDate = fmtDate(now);
+    const billDateTime = fmtDateTime(now);
+    showReceiptPreview({...body,receiptNo:res.receipt,billDate:billDate,dateTime:billDateTime});
+    // Auto-update student Membership End Date when fee receipt generated
+    if(body.endDate && body.admissionId){
+      try{
+        await api('updateStudent',{id:body.admissionId,data:{'Membership End Date':body.endDate,'Membership Start Date':body.startDate}});
+        allStudents=await api('getStudents');
+        renderStudents(allStudents);
+        renderStudentPagePanels();
+        toast('Receipt saved & Valid Until updated to '+body.endDate);
+      }catch(eu){ toast('Receipt saved. End date update: '+eu.message,true); }
+    }
+  }catch(e){toast(e.message,true);}
+}
+
+let lastReceiptData=null;
+function showReceiptPreview(r){
+  lastReceiptData=r;
+  document.getElementById('receipt-preview').innerHTML=`
+    <div id="receipt-card" style="background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px;font-family:Arial,sans-serif;font-size:13px;max-width:420px">
+      <div style="text-align:center;padding-bottom:14px;margin-bottom:12px;border-bottom:2px solid #1a4a2e">
+        <img src="${LOGO_B64}" style="width:80px;height:80px;object-fit:contain;display:block;margin:0 auto 8px">
+        <div style="font-size:17px;font-weight:700;color:#1a4a2e">NIC (Now I Can) Academy</div>
+        <div style="font-size:11px;color:#555;margin-top:2px">Study Hall &amp; Tutorial Centre</div>
+        <div style="font-size:11px;color:#555">Shilpa Nagar, Nagaram, Hyderabad,</div>
+        <div style="font-size:11px;color:#555">Secunderabad, Telangana 500083</div>
+        <div style="font-size:11px;color:#555;margin-top:2px">📞 8901989999</div>
+        <div style="margin-top:8px;background:#f5f9f5;border-radius:6px;padding:7px 14px;display:inline-block;text-align:left">
+          <div style="font-size:12px;color:#555;margin-bottom:3px">Receipt No: <strong style="color:#1a4a2e">${safe(r.receiptNo)}</strong></div>
+          <div style="font-size:12px;color:#555">Bill Date: <strong style="color:#1a4a2e">${safe(r.billDate)}</strong></div>
+        </div>
+      </div>
+      <div style="background:#f9f9f7;border-radius:6px;padding:9px 12px;margin-bottom:9px">
+        ${rrow('Student','<strong>'+safe(r.studentName)+'</strong>')}
+        ${rrow('Admission ID',safe(r.admissionId))}
+        ${rrow('Mobile',safe(r.mobile))}
+      </div>
+      ${rrow('Admission Type',safe(r.admissionType)||safe(r.joinedFor))}
+      ${rrow('Package',safe(r.package))}
+      ${rrow('Cabin',safe(r.cabinId)||'N/A')}
+      ${rrow('Start Date',safe(r.startDate)||'—')}
+      ${rrow('End Date',safe(r.endDate)||'—')}
+      ${rrow('Payment Mode',safe(r.paymentMode))}
+      ${r.transactionRef?rrow('Ref No.',safe(r.transactionRef)):''}
+      <div style="border:1px solid #ddd;border-radius:6px;padding:9px 12px;margin-top:9px">
+        ${rrow('Total Fee','₹'+fmt(r.totalFee))}
+        ${rrow('Amount Paid','<span style=\"color:#2d7a0f;font-weight:700\">₹'+fmt(r.amountPaid)+'</span>')}
+        <div style="border-top:1px dashed #ccc;margin-top:6px;padding-top:6px;display:flex;justify-content:space-between;font-size:15px;font-weight:700">
+          <span style="color:#555">Balance Due</span>
+          <span style="color:${(r.balanceAmount||0)>0?'#A32D2D':'#2d7a0f'}">₹${fmt(r.balanceAmount)}</span>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px dashed #ccc;font-size:11px;color:#888">
+        Received by: <strong style="color:#333">${safe(r.receivedBy)}</strong><br>
+        <span style="font-size:10px">Computer-generated receipt. Thank you for choosing NIC Academy! 🎓</span>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #ccc;font-size:10px;color:#555;text-align:left">
+        <strong style="display:block;margin-bottom:4px;color:#333;font-size:11px">Terms &amp; Conditions</strong>
+        <ul style="margin:0;padding-left:14px;line-height:1.5">
+          <li>Fees must be renewed on or before the due date.</li>
+          <li>Fees once paid are non-refundable and non-transferable.</li>
+          <li>Students must maintain discipline, respect staff, and follow all institute rules. Parents are requested to monitor their child's academic progress regularly.</li>
+          <li>Any damage to institute property will be charged to the concerned student/parent.</li>
+          <li>Mobile phones and other electronic gadgets are not allowed during study hours unless permitted.</li>
+        </ul>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="downloadReceiptPDF()">⬇ Download PDF</button>
+      <button class="btn btn-success" onclick="sendReceiptViaWhatsApp()">📲 Send on WhatsApp</button>
+      <button class="btn" onclick="window.print()">🖨 Print</button>
+    </div>
+    <div id="wa-instructions" style="display:none;margin-top:10px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:12px;font-size:13px">
+      <strong>📲 Steps to send PDF on WhatsApp:</strong><br>
+      1. PDF downloaded to your device.<br>
+      2. WhatsApp Web is opening for <strong>${safe(r.mobile)}</strong>...<br>
+      3. Click 📎 → select PDF → Send.
+    </div>`;
+}
+
+function rrow(l,val){
+  return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dotted #f0ede8"><span style="color:#666;flex-shrink:0;margin-right:8px">${l}</span><span>${val||'—'}</span></div>`;
+}
+
+async function downloadReceiptPDF(){
+  const el=document.getElementById('receipt-card');
+  if(!el){toast('No receipt to download',true);return;}
+  toast('Generating PDF...');
+  try{
+    const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:el.scrollWidth,windowHeight:el.scrollHeight});
+    const imgData=canvas.toDataURL('image/png');
+    const {jsPDF}=window.jspdf;
+    const wMM=el.scrollWidth*0.264583;
+    const hMM=canvas.height*wMM/canvas.width;
+    const pdf=new jsPDF({orientation:hMM>wMM?'portrait':'landscape',unit:'mm',format:[wMM,hMM]});
+    pdf.addImage(imgData,'PNG',0,0,wMM,hMM);
+    const fname='NIC_Receipt_'+(lastReceiptData?safe(lastReceiptData.receiptNo):'Receipt')+'.pdf';
+    pdf.save(fname);toast('PDF downloaded: '+fname);
+    return fname;
+  }catch(e){toast('PDF error: '+e.message,true);}
+}
+
+async function sendReceiptViaWhatsApp(){
+  if(!lastReceiptData){toast('Generate a receipt first',true);return;}
+  await downloadReceiptPDF();
+  document.getElementById('wa-instructions').style.display='block';
+  const phone='91'+safe(lastReceiptData.mobile).replace(/\D/g,'');
+  const msg=`Dear ${safe(lastReceiptData.studentName)},\n\nPlease find your fee receipt attached.\n\nReceipt No: ${safe(lastReceiptData.receiptNo)}\nAmount Paid: ₹${fmt(lastReceiptData.amountPaid)}\nValid: ${safe(lastReceiptData.startDate)} to ${safe(lastReceiptData.endDate)}\n\nThank you!\nNIC Academy\n8901989999`;
+  setTimeout(()=>window.open('https://web.whatsapp.com/send?phone='+phone+'&text='+encodeURIComponent(msg),'_blank'),1500);
+}
+
+// ── FEE DUES ──────────────────────────────────────────────────
+function renderDues(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const in15=new Date(today);in15.setDate(in15.getDate()+15);
+  const due=allStudents.filter(s=>{const e=new Date(safe(s['Membership End Date']));return !isNaN(e)&&e<=in15;})
+    .sort((a,b)=>new Date(a['Membership End Date'])-new Date(b['Membership End Date']));
+  const pending=allFees.reduce((s,f)=>s+(parseFloat(f['Balance Amount'])||0),0);
+  const thisWeek=due.filter(s=>Math.ceil((new Date(s['Membership End Date'])-today)/86400000)<=7).length;
+  document.getElementById('dues-stats').innerHTML=`
+    <div class="stat-card acc-red"><div class="stat-label">Pending Fees Total</div><div class="stat-val">₹${fmt(pending)}</div></div>
+    <div class="stat-card acc-amber"><div class="stat-label">Expiring This Week</div><div class="stat-val">${thisWeek}</div></div>
+    <div class="stat-card acc-blue"><div class="stat-label">Expiring in 15 Days</div><div class="stat-val">${due.length}</div></div>`;
+  document.getElementById('dues-body').innerHTML=due.length
+    ? due.map(s=>{
+        const days=Math.ceil((new Date(safe(s['Membership End Date']))-today)/86400000);
+        const c=days<0?'color:var(--red)':days<=3?'color:var(--red)':days<=7?'color:var(--amber)':'';
+        const bal=allFees.filter(f=>f['Admission ID']===s['Admission ID']).reduce((sum,f)=>sum+(parseFloat(f['Balance Amount'])||0),0);
+        const admType=safe(s['Joined For'])||safe(s['Admission Type'])||'—';
+        const mob=safe(s['Parent Mobile']).replace(/\D/g,'');
+        const msg=`Dear ${safe(s.Name)},\nYour Study Hall membership will expire on ${safe(s['Membership End Date'])}.\nPlease renew to continue your access.\nNIC Academy - 8901989999`;
+        return `<tr><td><strong>${safe(s.Name)}</strong></td><td>${safe(s['Parent Mobile'])}</td>
+          <td>${admType}</td><td style="${c}">${safe(s['Membership End Date'])}</td>
+          <td style="${bal>0?'color:var(--red)':''}"> ${bal>0?'₹'+fmt(bal):'—'}</td>
+          <td style="${c}">${days<0?'Expired':days+'d'}</td>
+          <td><a href="https://web.whatsapp.com/send?phone=91${mob}&text=${encodeURIComponent(msg)}" target="_blank" class="btn btn-sm btn-success">📲 WA</a></td></tr>`;
+      }).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No dues in next 15 days 🎉</td></tr>';
+}
+
+// ── PAYMENTS ──────────────────────────────────────────────────
+function loadPayments(){
+  const from=v('pay-from'),to=v('pay-to'),mode=v('pay-mode');
+  const filtered=allFees.filter(f=>{
+    const dt=safe(f['Date & Time']);const parts=dt.split('/');
+    let fd='';if(parts.length>=3) fd=parts[2].substring(0,4)+'-'+parts[1]+'-'+parts[0];
+    return(!from||fd>=from)&&(!to||fd<=to)&&(!mode||f['Payment Mode']===mode);
+  });
+  const total=filtered.reduce((s,f)=>s+(parseFloat(f['Amount Paid'])||0),0);
+  const bal=filtered.reduce((s,f)=>s+(parseFloat(f['Balance Amount'])||0),0);
+  document.getElementById('pay-stats').innerHTML=`
+    <div class="stat-card acc-blue"><div class="stat-label">Transactions</div><div class="stat-val">${filtered.length}</div></div>
+    <div class="stat-card acc-green"><div class="stat-label">Total Collected</div><div class="stat-val">₹${fmt(total)}</div></div>
+    <div class="stat-card acc-red"><div class="stat-label">Balance Pending</div><div class="stat-val">₹${fmt(bal)}</div></div>
+    <div class="stat-card acc-blue"><div class="stat-label">Net</div><div class="stat-val">₹${fmt(total)}</div></div>`;
+  renderPaymentsTable(filtered);
+}
+
+function renderPaymentsTable(data){
+  const el=document.getElementById('pay-body');
+  if(!el)return;
+  el.innerHTML=data.length
+    ? data.map(f=>`<tr>
+        <td style="color:var(--blue);font-weight:600">${safe(f['Receipt Number'])}</td>
+        <td>${safe(f['Date & Time'])}</td><td>${safe(f['Student Name'])||'—'}</td>
+        <td>${safe(f['Joined For'])||safe(f['Admission Type'])||'—'}</td>
+        <td>${safe(f.Package)||'—'}</td>
+        <td>₹${fmt(f['Total Fee'])}</td>
+        <td style="color:var(--green-mid);font-weight:600">₹${fmt(f['Amount Paid'])}</td>
+        <td style="color:${(parseFloat(f['Balance Amount'])||0)>0?'var(--red)':'var(--muted)'}">₹${fmt(f['Balance Amount'])}</td>
+        <td>${safe(f['Payment Mode'])||'—'}</td></tr>`).join('')
+    : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">No transactions found</td></tr>';
+}
+
+// ── STUDY HALL / CABINS ───────────────────────────────────────
+function renderCabins(data){
+  const counts={Available:0,Occupied:0,Reserved:0,Maintenance:0};
+  data.forEach(c=>{const s=safe(c.Status)||'Available';counts[s]=(counts[s]||0)+1;});
+  const colors={Available:'acc-green',Occupied:'acc-amber',Reserved:'acc-blue',Maintenance:'acc-red'};
+  document.getElementById('sh-stats').innerHTML=Object.entries(counts).map(([k,val])=>
+    `<div class="stat-card ${colors[k]||''}"><div class="stat-label">${k}</div><div class="stat-val">${val}</div></div>`
+  ).join('');
+  if(!data.length){
+    document.getElementById('cabin-map').innerHTML='<div style="color:var(--muted);font-size:13px;padding:16px 0">No cabins added yet. Click "+ Add New Cabin" to get started.</div>';
+    document.getElementById('cabin-body').innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No cabins found</td></tr>';
+    return;
+  }
+  document.getElementById('cabin-map').innerHTML=data.map(c=>`
+    <div class="cabin-tile ${safe(c.Status).toLowerCase()||'available'}" title="${safe(c['Cabin ID'])} – ${safe(c.Status)}">
+      <div class="cabin-num">${safe(c['Cabin ID'])}</div>
+      <div style="font-size:10px">${safe(c['AC / Non-AC'])||''}</div>
+      <div style="font-size:10px">${safe(c.Status)}</div>
+    </div>`).join('');
+  document.getElementById('cabin-body').innerHTML=data.map(c=>`
+    <tr>
+      <td style="font-weight:700">${safe(c['Cabin ID'])}</td>
+      <td>${safe(c['AC / Non-AC'])||'—'}</td>
+      <td><span class="pill pill-${pillClass(c.Status)}">${safe(c.Status)||'Available'}</span></td>
+      <td>${safe(c['Current Student Admission ID'])||'—'}</td>
+      <td>${safe(c['Allocated Since'])||'—'}</td>
+      <td>${safe(c.Notes)||'—'}</td>
+      <td>
+        <select onchange="updateCabinStatus('${safe(c['Cabin ID'])}',this.value)" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#fff">
+          ${['Available','Occupied','Reserved','Maintenance'].map(st=>`<option ${safe(c.Status)===st?'selected':''}>${st}</option>`).join('')}
+        </select>
+      </td>
+      <td style="display:flex;gap:4px">
+        <button class="btn btn-sm btn-amber" onclick="openEditCabin('${safe(c['Cabin ID'])}')">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCabin('${safe(c['Cabin ID'])}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+function openCabinModal(){
+  document.getElementById('cabin-modal-title').textContent='Add New Cabin';
+  document.getElementById('cabin-edit-id').value='';
+  document.getElementById('cabin-id-inp').value='';
+  document.getElementById('cabin-type-inp').value='AC';
+  document.getElementById('cabin-status-inp').value='Available';
+  document.getElementById('cabin-notes-inp').value='';
+  document.getElementById('cabin-modal').classList.add('show');
+}
+
+function openEditCabin(id){
+  const c=allCabins.find(c=>c['Cabin ID']===id);if(!c)return;
+  document.getElementById('cabin-modal-title').textContent='Edit Cabin';
+  document.getElementById('cabin-edit-id').value=id;
+  document.getElementById('cabin-id-inp').value=safe(c['Cabin ID']);
+  document.getElementById('cabin-type-inp').value=safe(c['AC / Non-AC'])||'AC';
+  document.getElementById('cabin-status-inp').value=safe(c.Status)||'Available';
+  document.getElementById('cabin-notes-inp').value=safe(c.Notes);
+  document.getElementById('cabin-modal').classList.add('show');
+}
+
+function closeCabinModal(){document.getElementById('cabin-modal').classList.remove('show');}
+
+async function saveCabin(){
+  const cabinId=v('cabin-id-inp');
+  if(!cabinId){toast('Cabin ID is required',true);return;}
+  const editId=v('cabin-edit-id');
+  const data={'Cabin ID':cabinId,'AC / Non-AC':v('cabin-type-inp'),Status:v('cabin-status-inp'),Notes:v('cabin-notes-inp'),'Current Student Admission ID':'','Allocated Since':''};
+  try{
+    if(editId){
+      await api('updateCabin',{id:editId,data});toast('Cabin updated!');
+    }else{
+      // Add via Apps Script addCabin action
+      await api('addCabin',{cabinId,type:v('cabin-type-inp'),status:v('cabin-status-inp'),notes:v('cabin-notes-inp')});
+      toast('Cabin added: '+cabinId);
+    }
+    closeCabinModal();
+    allCabins=await api('getCabins');renderCabins(allCabins);populateCabinSelect();
+  }catch(e){toast(e.message,true);}
+}
+
+async function updateCabinStatus(id,status){
+  try{
+    await api('updateCabin',{id,data:{Status:status}});toast('Cabin '+id+' → '+status);
+    allCabins=await api('getCabins');renderCabins(allCabins);
+  }catch(e){toast(e.message,true);}
+}
+
+async function deleteCabin(id){
+  if(!confirm('Delete cabin '+id+'? This cannot be undone.'))return;
+  try{
+    await api('deleteCabin',{id});toast('Cabin deleted');
+    allCabins=await api('getCabins');renderCabins(allCabins);populateCabinSelect();
+  }catch(e){toast(e.message,true);}
+}
+
+// ── EXPENSES ──────────────────────────────────────────────────
+function renderExpenses(data){
+  document.getElementById('exp-body').innerHTML=data.length
+    ? data.map(e=>`<tr>
+        <td style="color:var(--muted);font-size:11px">${safe(e['Expense ID'])}</td>
+        <td>${safe(e.Date)||'—'}</td><td>${safe(e.Category)||'—'}</td>
+        <td>${safe(e.Description)||'—'}</td>
+        <td style="font-weight:600">₹${fmt(e.Amount)}</td>
+        <td>${safe(e['Paid By'])||'—'}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteExpense('${safe(e['Expense ID'])}')">🗑</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No expenses recorded</td></tr>';
+  renderExpBreakdown(data);
+}
+
+function renderExpBreakdown(data){
+  const thisMonth=todayStr().substring(0,7);
+  const monthly=data.filter(e=>safe(e.Date).startsWith(thisMonth));
+  const cats={};monthly.forEach(e=>cats[safe(e.Category)]=(cats[safe(e.Category)]||0)+(parseFloat(e.Amount)||0));
+  const total=Object.values(cats).reduce((a,b)=>a+b,0);
+  document.getElementById('exp-breakdown').innerHTML=total===0
+    ? '<div style="color:var(--muted);font-size:13px">No expenses this month</div>'
+    : Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`
+        <div class="prog-row">
+          <div class="pr-head"><span>${cat}</span><span style="font-weight:600">₹${fmt(amt)}</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(amt/total*100)}%;background:var(--green-mid)"></div></div>
+        </div>`).join('')
+      +`<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px;font-weight:700">Total: ₹${fmt(total)}</div>`;
+}
+
+async function saveExpense(){
+  const date=v('exp-date'),cat=v('exp-cat'),amount=v('exp-amount');
+  if(!date||!cat||!amount){toast('Date, category and amount are required',true);return;}
+  try{
+    await api('addExpense',{date,category:cat,description:v('exp-desc'),amount:parseFloat(amount),paidBy:v('exp-by')});
+    toast('Expense saved!');
+    ['exp-date','exp-desc','exp-amount'].forEach(id=>document.getElementById(id).value='');
+    allExpenses=await api('getExpenses');renderExpenses(allExpenses);
+  }catch(e){toast(e.message,true);}
+}
+
+async function deleteExpense(id){
+  if(!confirm('Delete this expense?'))return;
+  try{
+    await api('deleteExpense',{id});toast('Expense deleted');
+    allExpenses=await api('getExpenses');renderExpenses(allExpenses);
+  }catch(e){toast(e.message,true);}
+}
+
+// ── REPORTS ───────────────────────────────────────────────────
+function updateReportDates(){
+  const p=v('rpt-period');
+  const fe=document.getElementById('rpt-from'),te=document.getElementById('rpt-to');
+  const isCustom=p==='custom';
+  fe.style.display=isCustom?'':'none';te.style.display=isCustom?'':'none';
+  if(!isCustom){
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+    if(p==='month'){fe.value=`${y}-${String(m+1).padStart(2,'0')}-01`;te.value=todayStr();}
+    else if(p==='week'){const d=new Date(now);d.setDate(d.getDate()-6);fe.value=d.toISOString().slice(0,10);te.value=todayStr();}
+    else if(p==='quarter'){const qm=Math.floor(m/3)*3;fe.value=`${y}-${String(qm+1).padStart(2,'0')}-01`;te.value=todayStr();}
+    else if(p==='year'){fe.value=`${y}-01-01`;te.value=todayStr();}
+  }
+}
+
+async function loadReport(){
+  const from=document.getElementById('rpt-from').value,to=document.getElementById('rpt-to').value;
+  try{
+    const res=await api('getReport',{from,to});
+    document.getElementById('rpt-summary').innerHTML=`
+      <div class="stat-card acc-green"><div class="stat-label">Total Income</div><div class="stat-val">₹${fmt(res.income)}</div></div>
+      <div class="stat-card acc-red"><div class="stat-label">Total Expenses</div><div class="stat-val">₹${fmt(res.expense)}</div></div>
+      <div class="stat-card ${(res.profit||0)>=0?'acc-green':'acc-red'}"><div class="stat-label">Net Profit</div><div class="stat-val">₹${fmt(res.profit)}</div></div>`;
+    const maxV=Math.max(res.income,res.expense,1);
+    document.getElementById('rpt-chart').innerHTML=`
+      <div style="flex:1;max-width:120px;display:flex;gap:4px;align-items:flex-end">
+        <div class="bar income" style="height:${Math.round(res.income/maxV*95)}%;flex:1" title="Income ₹${fmt(res.income)}"></div>
+        <div class="bar exp" style="height:${Math.round(res.expense/maxV*95)}%;flex:1" title="Expenses ₹${fmt(res.expense)}"></div>
+      </div>`;
+    const modes={};
+    (res.fees||[]).forEach(f=>modes[safe(f['Payment Mode'])]=(modes[safe(f['Payment Mode'])]||0)+(parseFloat(f['Amount Paid'])||0));
+    const mTotal=Object.values(modes).reduce((a,b)=>a+b,0)||1;
+    document.getElementById('rpt-modes').innerHTML=Object.entries(modes).map(([mode,amt])=>`
+      <div class="prog-row">
+        <div class="pr-head"><span>${mode}</span><span>₹${fmt(amt)}</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(amt/mTotal*100)}%;background:var(--blue)"></div></div>
+      </div>`).join('')||'<div style="color:var(--muted)">No data</div>';
+    document.getElementById('rpt-body').innerHTML=(res.fees||[]).map(f=>`<tr>
+      <td>${safe(f['Receipt Number'])}</td><td>${safe(f['Date & Time'])}</td>
+      <td>${safe(f['Student Name'])||'—'}</td>
+      <td>${safe(f['Joined For'])||safe(f['Admission Type'])||'—'}</td>
+      <td>${safe(f.Package)||'—'}</td>
+      <td style="color:var(--green-mid);font-weight:600">₹${fmt(f['Amount Paid'])}</td>
+      <td>${safe(f['Payment Mode'])||'—'}</td></tr>`).join('')
+      ||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">No transactions</td></tr>';
+  }catch(e){toast(e.message,true);}
+}
+
+// ── WHATSAPP ──────────────────────────────────────────────────
+const WA_TEMPLATES={
+  'Fee Reminder':'Dear [Student Name],\nYour fee of ₹[Amount] is pending.\nKindly make payment on or before [Due Date].\nNIC Academy: 8901989999',
+  'Admission Confirmation':'Dear [Student Name],\nYour admission is confirmed.\nAdmission ID: [ID]\nWelcome to NIC Academy! 🎉',
+  'Membership Renewal':'Dear [Student Name],\nYour membership expires on [Date].\nPlease renew to continue access.\nNIC Academy',
+  'Exam Wishes':'Dear [Student Name],\nBest wishes for your [Exam] exam! 🌟\nNIC Academy',
+  'Holiday Notice':'Dear Students,\nNIC Academy will be closed on [Date] for [Holiday].\nResumes from [Resume Date].\nNIC Academy',
+  'New Batch Announcement':'Dear [Student Name],\nNew batch for [Course] starts [Date].\nLimited seats!\nNIC Academy: 8901989999',
+  'Mock Exam Notification':'Dear [Student Name],\nMock Exam on [Date] at [Time].\nBe present 15 mins early.\nNIC Academy',
+  'Study Tips':'Dear [Student Name],\n📚 Study Tip: [Tip]\nKeep going!\nNIC Academy'
+};
+
+function loadWATemplate(){document.getElementById('wa-msg').value=WA_TEMPLATES[v('wa-cat')]||'';}
+function toggleWAStudent(){document.getElementById('wa-student-wrap').style.display=v('wa-to')==='individual'?'':'none';}
+function populateWAStudents(){
+  const sel=document.getElementById('wa-student');
+  sel.innerHTML='<option value="">-- select --</option>'+allStudents.map(s=>`<option value="${safe(s['Parent Mobile'])}">${safe(s.Name)} (${safe(s['Parent Mobile'])})</option>`).join('');
+}
+
+function renderWATemplates(){
+  document.getElementById('wa-templates').innerHTML=Object.entries(WA_TEMPLATES).map(([name,msg])=>`
+    <div class="wa-box" onclick="document.getElementById('wa-cat').value='${name}';document.getElementById('wa-msg').value='${msg.replace(/'/g,"\'")}'">
+      <strong>${name}</strong>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">${msg.substring(0,80)}...</div>
+    </div>`).join('');
+}
+
+function sendWhatsApp(){
+  const toType=v('wa-to'),msg=v('wa-msg');
+  if(!msg){toast('Please write a message',true);return;}
+  if(toType==='individual'){
+    const phone=document.getElementById('wa-student').value;
+    if(!phone){toast('Please select a student',true);return;}
+    window.open(`https://web.whatsapp.com/send?phone=91${phone.replace(/\D/g,'')}&text=${encodeURIComponent(msg)}`,'_blank');
+  }else{
+    let nums=allStudents;
+    if(toType==='studyhall') nums=nums.filter(s=>safe(s['Joined For'])==='Study Hall');
+    if(toType==='tutorial') nums=nums.filter(s=>safe(s['Joined For'])==='Tutorial');
+    if(toType==='due'){
+      const today=todayStr();
+      nums=nums.filter(s=>getStudentStatus(s).cls!=='inactive'&&safe(s['Membership End Date'])<=today);
+    }
+    if(!nums.length){toast('No students found',true);return;}
+    window.open(`https://web.whatsapp.com/send?phone=91${safe(nums[0]['Parent Mobile']).replace(/\D/g,'')}&text=${encodeURIComponent(msg)}`,'_blank');
+    if(nums.length>1) toast(`Opened for first student. Repeat for remaining ${nums.length-1}.`);
+  }
+}
+
+// ── STUDENT BIRTHDAY & RENEWALS (Students Page) ─────────────
+function renderStudentPagePanels(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayMMDD = todayStr().substring(5);
+
+  // Today's birthdays
+  const todayBdays = allStudents.filter(s=>{
+    const dob=safe(s['Date of Birth']);
+    return dob && dob.length>=7 && dob.substring(5)===todayMMDD;
+  });
+  const bdayTodayEl = document.getElementById('stu-bdays-today-body');
+  if(bdayTodayEl){
+    bdayTodayEl.innerHTML = todayBdays.length
+      ? todayBdays.map(s=>`<div class="bday-card"><div class="bday-icon">🎂</div><div class="bday-info"><div class="bday-name">${safe(s.Name)}</div><div class="bday-meta">${safe(s['Admission ID'])} · ${safe(s['Joined For'])||'—'} · ${safe(s['Parent Mobile'])}</div></div></div>`).join('')
+      : '<div style="color:var(--muted);font-size:13px;padding:8px 0">No birthdays today</div>';
+  }
+
+  // This week's birthdays (next 7 days)
+  const in7 = new Date(today); in7.setDate(in7.getDate()+7);
+  const weekBdays = allStudents.filter(s=>{
+    const dob=safe(s['Date of Birth']);
+    if(!dob||dob.length<7) return false;
+    const thisYear = today.getFullYear();
+    const bdayThis = new Date(thisYear+'-'+dob.substring(5));
+    if(isNaN(bdayThis)) return false;
+    return bdayThis>=today && bdayThis<=in7;
+  });
+  const bdayWeekEl = document.getElementById('stu-bdays-week-body');
+  if(bdayWeekEl){
+    bdayWeekEl.innerHTML = weekBdays.length
+      ? weekBdays.map(s=>{
+          const dob=safe(s['Date of Birth']);
+          const bdayThis = new Date(today.getFullYear()+'-'+dob.substring(5));
+          const days = Math.ceil((bdayThis-today)/86400000);
+          return `<div class="bday-card"><div class="bday-icon">${days===0?'🎂':'🎁'}</div><div class="bday-info"><div class="bday-name">${safe(s.Name)}</div><div class="bday-meta">${safe(s['Admission ID'])} · ${days===0?'Today':'In '+days+'d'} · ${safe(s['Parent Mobile'])}</div></div></div>`;
+        }).join('')
+      : '<div style="color:var(--muted);font-size:13px;padding:8px 0">No birthdays this week</div>';
+  }
+
+  // Upcoming renewals (15 days)
+  const in15 = new Date(today); in15.setDate(in15.getDate()+15);
+  const renewals = allStudents.filter(s=>{
+    if(getStudentStatus(s).cls==='inactive') return false; // skip students who've already left
+    const end=new Date(safe(s['Membership End Date']));
+    return !isNaN(end)&&end>=today&&end<=in15;
+  }).sort((a,b)=>new Date(a['Membership End Date'])-new Date(b['Membership End Date']));
+  const renewEl = document.getElementById('stu-renewals-body');
+  if(renewEl){
+    renewEl.innerHTML = renewals.length
+      ? `<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Expires</th><th>Days</th></tr></thead><tbody>
+          ${renewals.map(s=>{
+            const days=Math.ceil((new Date(safe(s['Membership End Date']))-today)/86400000);
+            const c=days<=3?'color:var(--red)':days<=7?'color:var(--amber)':'';
+            return `<tr><td>${safe(s.Name)}</td><td>${safe(s['Joined For'])||'—'}</td><td style="${c}">${safe(s['Membership End Date'])}</td><td style="${c}">${days}d</td></tr>`;
+          }).join('')}</tbody></table></div>`
+      : '<div style="color:var(--muted);font-size:13px;padding:8px 0">No renewals in next 15 days ✅</div>';
+  }
+}
+
+// ── STUDENT EDIT MODAL ────────────────────────────────────────
+function populateEditCabinSelect(){
+  const sel=document.getElementById('sedit-cabin');
+  if(!sel) return;
+  sel.innerHTML='<option value="">None</option>'+allCabins.map(c=>`<option value="${safe(c['Cabin ID'])}">${safe(c['Cabin ID'])} (${safe(c['AC / Non-AC'])})</option>`).join('');
+}
+
+function toggleInactiveReason(){
+  const isInactive=v('sedit-status')==='Inactive';
+  document.getElementById('sedit-reason-row').style.display=isInactive?'':'none';
+}
+
+function openStudentEdit(admId){
+  const s=allStudents.find(s=>s['Admission ID']===admId);
+  if(!s){toast('Student not found',true);return;}
+  populateEditCabinSelect();
+  document.getElementById('sedit-id').value=admId;
+  document.getElementById('sedit-admid').value=safe(s['Admission ID']);
+  document.getElementById('sedit-name').value=safe(s.Name);
+  document.getElementById('sedit-gender').value=safe(s.Gender)||'Male';
+  document.getElementById('sedit-age').value=safe(s.Age);
+  document.getElementById('sedit-dob').value=safe(s['Date of Birth']);
+  document.getElementById('sedit-class').value=safe(s['Class / Education'])||safe(s.classEducation);
+  document.getElementById('sedit-school').value=safe(s['School Name'])||safe(s.schoolName);
+  document.getElementById('sedit-board').value=safe(s.Board)||'SSC';
+  document.getElementById('sedit-prep').value=safe(s['Exam Preparing For'])||safe(s.preparingFor)||'N/A';
+  document.getElementById('sedit-medium').value=safe(s.Medium)||'Telugu';
+  document.getElementById('sedit-joinedfor').value=safe(s['Joined For'])||safe(s['Admission Type'])||'Study Hall';
+  document.getElementById('sedit-mock').value=safe(s['Mock Test Required'])||safe(s.mockTest)||'No';
+  document.getElementById('sedit-cabin').value=safe(s['Cabin ID']);
+  document.getElementById('sedit-start').value=safe(s['Membership Start Date']);
+  document.getElementById('sedit-end').value=safe(s['Membership End Date']);
+  document.getElementById('sedit-parent').value=safe(s['Parent Name'])||safe(s.parentName);
+  document.getElementById('sedit-rel').value=safe(s.Relationship)||safe(s.relationship)||'Father';
+  document.getElementById('sedit-pmobile').value=safe(s['Parent Mobile'])||safe(s.parentMobile);
+  document.getElementById('sedit-altmobile').value=safe(s['Alternate Mobile'])||safe(s.altMobile);
+  document.getElementById('sedit-email').value=safe(s.Email)||safe(s.email);
+  document.getElementById('sedit-address').value=safe(s.Address)||safe(s.address);
+  document.getElementById('sedit-ref').value=safe(s['Referred By'])||safe(s.referredBy);
+  document.getElementById('sedit-status').value=safe(s['Student Status'])||'Active';
+  document.getElementById('sedit-reason').value=safe(s['Status Reason']);
+  toggleInactiveReason();
+  document.getElementById('stu-edit-modal').classList.add('show');
+}
+
+function closeStudentModal(){
+  document.getElementById('stu-edit-modal').classList.remove('show');
+}
+
+async function saveStudentEdit(){
+  const admId=document.getElementById('sedit-id').value;
+  const name=document.getElementById('sedit-name').value.trim();
+  const pmob=document.getElementById('sedit-pmobile').value.trim();
+  if(!name||!pmob){toast('Name and parent mobile are required',true);return;}
+  const data={
+    'Name':name,
+    'Gender':document.getElementById('sedit-gender').value,
+    'Age':document.getElementById('sedit-age').value,
+    'Date of Birth':document.getElementById('sedit-dob').value,
+    'Class / Education':document.getElementById('sedit-class').value,
+    'School Name':document.getElementById('sedit-school').value,
+    'Board':document.getElementById('sedit-board').value,
+    'Exam Preparing For':document.getElementById('sedit-prep').value,
+    'Medium':document.getElementById('sedit-medium').value,
+    'Joined For':document.getElementById('sedit-joinedfor').value,
+    'Mock Test Required':document.getElementById('sedit-mock').value,
+    'Cabin ID':document.getElementById('sedit-cabin').value,
+    'Membership Start Date':document.getElementById('sedit-start').value,
+    'Membership End Date':document.getElementById('sedit-end').value,
+    'Parent Name':document.getElementById('sedit-parent').value,
+    'Relationship':document.getElementById('sedit-rel').value,
+    'Parent Mobile':pmob,
+    'Alternate Mobile':document.getElementById('sedit-altmobile').value,
+    'Email':document.getElementById('sedit-email').value,
+    'Address':document.getElementById('sedit-address').value,
+    'Referred By':document.getElementById('sedit-ref').value,
+    'Student Status':document.getElementById('sedit-status').value,
+    'Status Reason':document.getElementById('sedit-status').value==='Inactive'?document.getElementById('sedit-reason').value:''
+  };
+  try{
+    await api('updateStudent',{id:admId,data});
+    toast('Student updated successfully!');
+    closeStudentModal();
+    allStudents=await api('getStudents');
+    renderStudents(allStudents);
+    renderStudentPagePanels();
+    populateWAStudents();
+  }catch(e){toast(e.message,true);}
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  document.getElementById('login-logo').src=LOGO_B64;
+  document.getElementById('topbar-logo').src=LOGO_B64;
+  document.getElementById('adm-id').value='Auto-generated on save';
+  document.getElementById('enq-date').value=todayStr();
+  document.getElementById('fee-start').value=todayStr();
+  document.getElementById('exp-date').value=todayStr();
+  updateReportDates();
+  renderWATemplates();
+  loadWATemplate();
+});
+</script>
+</body>
+</html>
